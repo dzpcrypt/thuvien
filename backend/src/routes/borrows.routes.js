@@ -210,7 +210,10 @@ router.post('/', authenticate, requireRole('librarian'), async (req, res, next) 
       return fetchSlipById(client, newSlipId);
     });
 
-    return res.status(201).json({ data: createdSlip });
+    return res
+      .status(201)
+      .location(`/api/v1/borrows/${createdSlip.slip_id}`)
+      .json({ data: createdSlip });
   } catch (err) {
     return next(err);
   }

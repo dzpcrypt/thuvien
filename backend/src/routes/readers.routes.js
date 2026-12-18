@@ -195,7 +195,10 @@ router.post('/', authenticate, requireRole('librarian'), async (req, res, next) 
       return fetchReaderById(client, userId);
     });
 
-    return res.status(201).json({ data: created });
+    return res
+      .status(201)
+      .location(`/api/v1/readers/${created.user_id}`)
+      .json({ data: created });
   } catch (err) {
     return next(err);
   }
