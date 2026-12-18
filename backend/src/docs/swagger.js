@@ -19,8 +19,14 @@ const swaggerSpec = {
       ErrorResponse: {
         type: 'object',
         properties: {
-          error: { type: 'string', example: 'Dữ liệu đầu vào không hợp lệ' },
-          details: { type: 'string' },
+          error: {
+            type: 'object',
+            properties: {
+              code: { type: 'string', example: 'BAD_REQUEST' },
+              message: { type: 'string', example: 'Dữ liệu đầu vào không hợp lệ' },
+              details: { type: 'string' },
+            },
+          },
         },
       },
       Pagination: {
@@ -114,7 +120,7 @@ const swaggerSpec = {
   security: [{ bearerAuth: [] }],
   paths: {
     // -------------------- AUTH (4) --------------------
-    '/api/auth/login': {
+    '/api/v1/auth/login': {
       post: {
         tags: ['1. Xác thực & Tài khoản'],
         summary: 'Đăng nhập hệ thống (nhận JWT token)',
@@ -151,7 +157,7 @@ const swaggerSpec = {
         },
       },
     },
-    '/api/auth/logout': {
+    '/api/v1/auth/logout': {
       post: {
         tags: ['1. Xác thực & Tài khoản'],
         summary: 'Đăng xuất (thu hồi JWT hiện tại)',
@@ -164,7 +170,7 @@ const swaggerSpec = {
         },
       },
     },
-    '/api/auth/me': {
+    '/api/v1/auth/me': {
       get: {
         tags: ['1. Xác thực & Tài khoản'],
         summary: 'Xem thông tin tài khoản hiện tại (kèm hồ sơ Thủ thư hoặc Độc giả)',
@@ -189,7 +195,7 @@ const swaggerSpec = {
         },
       },
     },
-    '/api/auth/password': {
+    '/api/v1/auth/password': {
       put: {
         tags: ['1. Xác thực & Tài khoản'],
         summary: 'Đổi mật khẩu tài khoản hiện tại',
@@ -220,7 +226,7 @@ const swaggerSpec = {
     },
 
     // -------------------- CATEGORIES (5) --------------------
-    '/api/categories': {
+    '/api/v1/categories': {
       get: {
         tags: ['2. Thể loại sách (CRUD)'],
         summary: 'Danh sách thể loại (tìm kiếm, sắp xếp, phân trang)',
@@ -273,7 +279,7 @@ const swaggerSpec = {
         },
       },
     },
-    '/api/categories/{id}': {
+    '/api/v1/categories/{id}': {
       get: {
         tags: ['2. Thể loại sách (CRUD)'],
         summary: 'Xem chi tiết thể loại',
@@ -325,7 +331,7 @@ const swaggerSpec = {
     },
 
     // -------------------- BOOKS (5) --------------------
-    '/api/books': {
+    '/api/v1/books': {
       get: {
         tags: ['3. Sách (CRUD)'],
         summary: 'Danh sách sách (tìm kiếm, lọc thể loại/năm/còn sách, sắp xếp, phân trang)',
@@ -398,7 +404,7 @@ const swaggerSpec = {
         },
       },
     },
-    '/api/books/{id}': {
+    '/api/v1/books/{id}': {
       get: {
         tags: ['3. Sách (CRUD)'],
         summary: 'Xem chi tiết một cuốn sách',
@@ -439,7 +445,7 @@ const swaggerSpec = {
     },
 
     // -------------------- READERS (5) --------------------
-    '/api/readers': {
+    '/api/v1/readers': {
       get: {
         tags: ['4. Độc giả (CRUD — Kế thừa IS-A từ Users)'],
         summary: 'Danh sách độc giả (Chỉ Thủ thư)',
@@ -487,7 +493,7 @@ const swaggerSpec = {
         },
       },
     },
-    '/api/readers/{id}': {
+    '/api/v1/readers/{id}': {
       get: {
         tags: ['4. Độc giả (CRUD — Kế thừa IS-A từ Users)'],
         summary: 'Xem chi tiết độc giả (Thủ thư xem mọi hồ sơ; Độc giả chỉ xem hồ sơ của mình)',
@@ -528,7 +534,7 @@ const swaggerSpec = {
     },
 
     // -------------------- BORROWS (5) --------------------
-    '/api/borrows': {
+    '/api/v1/borrows': {
       get: {
         tags: ['5. Phiếu mượn / trả sách (CRUD + Transaction)'],
         summary: 'Danh sách phiếu mượn (Thủ thư xem tất cả; Độc giả chỉ xem phiếu của mình)',
@@ -573,11 +579,11 @@ const swaggerSpec = {
           400: { description: 'Danh sách sách rỗng/trùng lặp hoặc due_days không hợp lệ' },
           403: { description: 'Không có quyền' },
           404: { description: 'Không tìm thấy độc giả hoặc sách' },
-          409: { description: 'Sách hết bản có sẵn, thẻ bị khóa hoặc vượt giới hạn mượn (Trigger)' },
+          422: { description: 'Sách hết bản có sẵn, thẻ bị khóa hoặc vượt giới hạn mượn (Trigger)' },
         },
       },
     },
-    '/api/borrows/{id}': {
+    '/api/v1/borrows/{id}': {
       get: {
         tags: ['5. Phiếu mượn / trả sách (CRUD + Transaction)'],
         summary: 'Xem chi tiết phiếu mượn',
@@ -613,7 +619,7 @@ const swaggerSpec = {
           400: { description: 'Dữ liệu không hợp lệ' },
           403: { description: 'Không có quyền' },
           404: { description: 'Không tìm thấy phiếu hoặc sách trong phiếu' },
-          409: { description: 'Phiếu/sách đã được trả trước đó' },
+          422: { description: 'Phiếu/sách đã được trả trước đó (quy tắc nghiệp vụ)' },
         },
       },
       delete: {
@@ -629,7 +635,7 @@ const swaggerSpec = {
     },
 
     // -------------------- REPORTS (3) --------------------
-    '/api/reports/top-books': {
+    '/api/v1/reports/top-books': {
       get: {
         tags: ['6. Báo cáo thống kê (JOIN + GROUP BY)'],
         summary: 'Báo cáo 1: Top sách được mượn nhiều nhất (Chỉ Thủ thư)',
@@ -664,7 +670,7 @@ const swaggerSpec = {
         },
       },
     },
-    '/api/reports/monthly-borrows': {
+    '/api/v1/reports/monthly-borrows': {
       get: {
         tags: ['6. Báo cáo thống kê (JOIN + GROUP BY)'],
         summary: 'Báo cáo 2: Thống kê lượt mượn sách theo tháng (Chỉ Thủ thư)',
@@ -699,7 +705,7 @@ const swaggerSpec = {
         },
       },
     },
-    '/api/reports/overdue-readers': {
+    '/api/v1/reports/overdue-readers': {
       get: {
         tags: ['6. Báo cáo thống kê (JOIN + GROUP BY)'],
         summary: 'Báo cáo 3: Thống kê độc giả đang có sách quá hạn (Chỉ Thủ thư)',
