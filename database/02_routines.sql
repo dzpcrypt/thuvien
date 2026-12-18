@@ -5,9 +5,9 @@
 --        và đảm bảo giao dịch (transaction) toàn vẹn ở tầng CSDL.
 --
 -- Quy ước mã lỗi nghiệp vụ (SQLSTATE) để Backend ánh xạ chính xác HTTP Status:
---   P0001 -> 409 Conflict   (hết sách, vượt giới hạn mượn, thẻ khóa, đã trả)
---   P0002 -> 400 Bad Request (dữ liệu đầu vào sai quy tắc)
---   P0003 -> 404 Not Found  (không tìm thấy độc giả/thủ thư/sách/phiếu)
+--   P0001 -> 422 Unprocessable Entity (quy tắc nghiệp vụ: hết sách, vượt giới hạn, thẻ khóa, đã trả)
+--   P0002 -> 400 Bad Request          (dữ liệu đầu vào sai quy tắc)
+--   P0003 -> 404 Not Found            (không tìm thấy độc giả/thủ thư/sách/phiếu)
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -17,6 +17,7 @@
 CREATE OR REPLACE FUNCTION fn_count_active_borrows(p_reader_id INT)
 RETURNS INT
 LANGUAGE plpgsql
+STABLE
 AS $$
 DECLARE
     v_count INT;
