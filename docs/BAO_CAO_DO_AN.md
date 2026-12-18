@@ -4,7 +4,7 @@
 
 - **Tên đề tài:** Hệ thống Quản lý Thư viện (Library Management System)
 - **Hệ quản trị CSDL:** PostgreSQL
-- **Liên kết kho Git:** `https://github.com/<tai-khoan-github>/thuvien` *(thay `<tai-khoan-github>` bằng tên GitHub của người tạo repo `thuvien`)*
+- **Liên kết kho Git:** https://github.com/dzpcrypt/thuvien
 - **Link video demo (nếu có):** *(cập nhật nếu nhóm quay video demo)*
 
 ### Danh sách thành viên nhóm (5 sinh viên)
