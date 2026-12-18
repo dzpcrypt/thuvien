@@ -1,0 +1,8 @@
+node_modules/
+backend/.env
+*.log
+.DS_Store
+Thumbs.db
+phan_cong_nhom/
+docs/ON_TAP_VAN_DAP.md
+Đặc tả yêu cầu đồ án - LTCSDL.pdf

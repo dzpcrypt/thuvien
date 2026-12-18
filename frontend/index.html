@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thư viện Số — Quản lý Thư viện PostgreSQL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=6" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Chuyển đến nội dung chính</a>
+  <div id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ================= MÀN HÌNH ĐĂNG NHẬP ================= -->
+  <section id="login-view" class="login-wrapper" aria-label="Đăng nhập hệ thống">
+    <div class="login-container">
+      <div class="login-brand-bar">
+        <div class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" /><path d="M8 7h6" /><path d="M8 11h8" /></svg>
+        </div>
+        <div>
+          <span class="brand-eyebrow">HỆ THỐNG QUẢN LÝ THƯ VIỆN</span>
+          <h1 class="brand-heading">Thư viện Số</h1>
+        </div>
+      </div>
+
+      <div class="login-card">
+        <div class="login-head">
+          <h2>Đăng nhập</h2>
+          <p>Truy cập kho sách, phiếu mượn/trả và báo cáo thống kê.</p>
+        </div>
+
+        <div id="login-error" class="alert alert-error hidden" role="alert"></div>
+
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label for="login-username">Tên đăng nhập</label>
+            <input id="login-username" type="text" required placeholder="vd: librarian1" autocomplete="username" />
+          </div>
+          <div class="form-group">
+            <label for="login-password">Mật khẩu</label>
+            <div class="input-with-action">
+              <input id="login-password" type="password" required placeholder="Nhập mật khẩu" autocomplete="current-password" />
+              <button type="button" id="toggle-password-btn" class="input-action-btn" aria-label="Hiện hoặc ẩn mật khẩu" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+              </button>
+            </div>
+          </div>
+          <button id="login-submit-btn" type="submit" class="btn btn-primary btn-block btn-lg">Tiếp tục</button>
+        </form>
+
+        <div class="demo-box">
+          <span class="demo-label">Tài khoản demo (nhấn để điền)</span>
+          <div class="demo-grid">
+            <button type="button" class="demo-chip" data-demo-user="librarian1" data-demo-pass="admin123">
+              <strong>Thủ thư</strong>
+              <span>librarian1 / admin123</span>
+            </button>
+            <button type="button" class="demo-chip" data-demo-user="reader1" data-demo-pass="reader123">
+              <strong>Độc giả</strong>
+              <span>reader1 / reader123</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="login-footnote">PostgreSQL 3NF · Stored Procedures &amp; Trigger · 27 REST APIs</p>
+    </div>
+  </section>
+
+  <!-- ================= GIAO DIỆN CHÍNH (TOP NAV EDITORIAL) ================= -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button type="button" class="brand-link" data-tab-jump="books">
+            <span class="brand-crest brand-crest-sm" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" /><path d="M8 7h6" /><path d="M8 11h8" /></svg>
+            </span>
+            <span class="brand-title">Thư viện Số</span>
+          </button>
+
+          <nav class="topnav" id="nav-menu" aria-label="Điều hướng chính">
+            <button class="nav-pill active" data-tab="books" aria-current="page">Sách</button>
+            <button class="nav-pill" data-tab="categories">Thể loại</button>
+            <button class="nav-pill" data-tab="borrows">Mượn / Trả</button>
+            <button class="nav-pill librarian-only" data-tab="readers">Độc giả</button>
+            <button class="nav-pill librarian-only" data-tab="reports">Báo cáo</button>
+          </nav>
+        </div>
+
+        <div class="topbar-right">
+          <a href="/api-docs" target="_blank" rel="noopener noreferrer" class="icon-btn" title="Tài liệu Swagger API" aria-label="Mở Swagger API Docs">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /></svg>
+          </a>
+          <button type="button" class="icon-btn theme-toggle-btn" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện sáng tối">
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+          </button>
+
+          <button type="button" class="user-pill" data-tab="account" title="Xem tài khoản & đổi mật khẩu">
+            <span id="user-avatar" class="user-avatar" aria-hidden="true">U</span>
+            <span class="user-pill-text">
+              <strong id="user-fullname">—</strong>
+              <span id="user-role-label">—</span>
+            </span>
+          </button>
+
+          <button id="btn-logout" class="icon-btn icon-btn-danger" title="Đăng xuất" aria-label="Đăng xuất">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="workspace" tabindex="-1">
+      <!-- Dải thống kê tối giản kiểu Swiss (1 thanh gọn duy nhất) -->
+      <section class="stat-ribbon" aria-label="Chỉ số tổng quan thư viện">
+        <div class="stat-cell">
+          <span class="stat-label">Tổng đầu sách</span>
+          <strong id="kpi-total-books" class="stat-num">—</strong>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">Đang sẵn sàng</span>
+          <strong id="kpi-available-books" class="stat-num stat-teal">—</strong>
+        </div>
+        <div class="stat-cell">
+          <span id="kpi-borrows-label" class="stat-label">Phiếu đang mượn</span>
+          <strong id="kpi-active-slips" class="stat-num">—</strong>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">Phiếu quá hạn</span>
+          <strong id="kpi-overdue-slips" class="stat-num stat-danger">—</strong>
+        </div>
+      </section>
+
+      <!-- ====== TAB 1: SÁCH ====== -->
+      <section id="tab-books" class="tab-panel active" aria-labelledby="heading-books">
+        <div class="section-head">
+          <div>
+            <h1 id="heading-books" class="page-title">Danh mục Sách</h1>
+            <p class="page-sub">Tra cứu đầu sách, lọc theo chuyên ngành và quản lý số bản tồn kho.</p>
+          </div>
+          <div class="head-actions">
+            <div class="view-switch" role="group" aria-label="Chế độ hiển thị sách">
+              <button type="button" class="view-btn active" data-books-view="table" title="Xem dạng bảng" aria-label="Xem dạng bảng">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6" /><line x1="8" x2="21" y1="12" y2="12" /><line x1="8" x2="21" y1="18" y2="18" /><line x1="3" x2="3.01" y1="6" y2="6" /><line x1="3" x2="3.01" y1="12" y2="12" /><line x1="3" x2="3.01" y1="18" y2="18" /></svg>
+              </button>
+              <button type="button" class="view-btn" data-books-view="grid" title="Xem dạng thẻ sách" aria-label="Xem dạng lưới thẻ sách">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
+              </button>
+            </div>
+            <button id="btn-add-book" class="btn btn-primary librarian-only">
+              <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" x2="12" y1="5" y2="19" /><line x1="5" x2="19" y1="12" y2="12" /></svg>
+              <span>Thêm sách</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-field">
+            <svg class="search-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" x2="16.65" y1="21" y2="16.65" /></svg>
+            <input id="books-q" type="text" placeholder="Tìm tên sách, ISBN, tác giả..." aria-label="Tìm kiếm sách" />
+          </div>
+          <select id="books-category" aria-label="Lọc theo thể loại"><option value="">Tất cả thể loại</option></select>
+          <select id="books-sort" aria-label="Sắp xếp sách">
+            <option value="book_id:asc">Mặc định</option>
+            <option value="title:asc">Tên A → Z</option>
+            <option value="title:desc">Tên Z → A</option>
+            <option value="publish_year:desc">Năm XB mới</option>
+            <option value="available_copies:desc">Nhiều bản nhất</option>
+          </select>
+          <label class="toggle-check">
+            <input id="books-available" type="checkbox" />
+            <span>Còn sách</span>
+          </label>
+          <button id="books-search-btn" class="btn btn-secondary">Lọc</button>
+        </div>
+
+        <div id="books-error" class="alert alert-error hidden" role="alert"></div>
+
+        <!-- Chế độ bảng -->
+        <div id="books-table-wrap" class="surface-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Đầu sách</th>
+                  <th>Thể loại</th>
+                  <th>Năm</th>
+                  <th>Tồn kho</th>
+                  <th class="librarian-only th-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="books-tbody"></tbody>
+            </table>
+          </div>
+          <div id="books-pagination" class="pagination"></div>
+        </div>
+
+        <!-- Chế độ thẻ sách Editorial Grid -->
+        <div id="books-grid-wrap" class="hidden">
+          <div id="books-grid" class="books-grid"></div>
+          <div class="surface-card" style="margin-top:14px;">
+            <div id="books-grid-pagination" class="pagination" style="border-top:none;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====== TAB 2: THỂ LOẠI ====== -->
+      <section id="tab-categories" class="tab-panel" aria-labelledby="heading-categories">
+        <div class="section-head">
+          <div>
+            <h1 id="heading-categories" class="page-title">Thể loại sách</h1>
+            <p class="page-sub">Phân loại chuyên ngành và số lượng đầu sách tương ứng.</p>
+          </div>
+          <button id="btn-add-category" class="btn btn-primary librarian-only">
+            <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" x2="12" y1="5" y2="19" /><line x1="5" x2="19" y1="12" y2="12" /></svg>
+            <span>Thêm thể loại</span>
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-field">
+            <svg class="search-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" x2="16.65" y1="21" y2="16.65" /></svg>
+            <input id="categories-q" type="text" placeholder="Tìm tên hoặc mô tả thể loại..." aria-label="Tìm thể loại" />
+          </div>
+          <button id="categories-search-btn" class="btn btn-secondary">Tìm kiếm</button>
+        </div>
+
+        <div id="categories-error" class="alert alert-error hidden" role="alert"></div>
+
+        <div class="surface-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thể loại</th>
+                  <th>Mô tả</th>
+                  <th>Số đầu sách</th>
+                  <th class="librarian-only th-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="categories-tbody"></tbody>
+            </table>
+          </div>
+          <div id="categories-pagination" class="pagination"></div>
+        </div>
+      </section>
+
+      <!-- ====== TAB 3: PHIẾU MƯỢN / TRẢ ====== -->
+      <section id="tab-borrows" class="tab-panel" aria-labelledby="heading-borrows">
+        <div class="section-head">
+          <div>
+            <h1 id="heading-borrows" class="page-title">Mượn &amp; Trả sách</h1>
+            <p class="page-sub">Lập phiếu nguyên tử qua Stored Procedure &amp; tự động kiểm soát hạn mức bằng Trigger.</p>
+          </div>
+          <button id="btn-add-borrow" class="btn btn-primary librarian-only">
+            <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" x2="12" y1="5" y2="19" /><line x1="5" x2="19" y1="12" y2="12" /></svg>
+            <span>Lập phiếu mượn</span>
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-field">
+            <svg class="search-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" x2="16.65" y1="21" y2="16.65" /></svg>
+            <input id="borrows-q" type="text" placeholder="Tìm độc giả, mã thẻ, tên sách..." aria-label="Tìm phiếu mượn" />
+          </div>
+          <select id="borrows-status" aria-label="Lọc trạng thái phiếu">
+            <option value="">Tất cả trạng thái</option>
+            <option value="borrowing">Đang mượn</option>
+            <option value="overdue">Quá hạn</option>
+            <option value="returned">Đã trả</option>
+            <option value="cancelled">Đã hủy</option>
+          </select>
+          <button id="borrows-search-btn" class="btn btn-secondary">Lọc</button>
+        </div>
+
+        <div id="borrows-error" class="alert alert-error hidden" role="alert"></div>
+
+        <div class="surface-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Phiếu</th>
+                  <th>Độc giả</th>
+                  <th>Thời hạn</th>
+                  <th>Sách mượn</th>
+                  <th>Trạng thái</th>
+                  <th class="librarian-only th-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="borrows-tbody"></tbody>
+            </table>
+          </div>
+          <div id="borrows-pagination" class="pagination"></div>
+        </div>
+      </section>
+
+      <!-- ====== TAB 4: ĐỘC GIẢ (CHỈ THỦ THƯ) ====== -->
+      <section id="tab-readers" class="tab-panel" aria-labelledby="heading-readers">
+        <div class="section-head">
+          <div>
+            <h1 id="heading-readers" class="page-title">Độc giả</h1>
+            <p class="page-sub">Quản lý hồ sơ thẻ thư viện (IS-A từ Users) và số sách đang giữ theo thời gian thực.</p>
+          </div>
+          <button id="btn-add-reader" class="btn btn-primary">
+            <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" x2="12" y1="5" y2="19" /><line x1="5" x2="19" y1="12" y2="12" /></svg>
+            <span>Thêm độc giả</span>
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-field">
+            <svg class="search-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" x2="16.65" y1="21" y2="16.65" /></svg>
+            <input id="readers-q" type="text" placeholder="Tìm họ tên, mã thẻ, email..." aria-label="Tìm độc giả" />
+          </div>
+          <select id="readers-status" aria-label="Lọc trạng thái thẻ">
+            <option value="">Tất cả trạng thái</option>
+            <option value="active">Hoạt động</option>
+            <option value="suspended">Tạm khóa</option>
+            <option value="expired">Hết hạn</option>
+          </select>
+          <button id="readers-search-btn" class="btn btn-secondary">Lọc</button>
+        </div>
+
+        <div id="readers-error" class="alert alert-error hidden" role="alert"></div>
+
+        <div class="surface-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Độc giả</th>
+                  <th>Liên hệ</th>
+                  <th>Đang giữ</th>
+                  <th>Trạng thái</th>
+                  <th class="th-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="readers-tbody"></tbody>
+            </table>
+          </div>
+          <div id="readers-pagination" class="pagination"></div>
+        </div>
+      </section>
+
+      <!-- ====== TAB 5: BÁO CÁO THỐNG KÊ ====== -->
+      <section id="tab-reports" class="tab-panel" aria-labelledby="heading-reports">
+        <div class="section-head">
+          <div>
+            <h1 id="heading-reports" class="page-title">Báo cáo thống kê</h1>
+            <p class="page-sub">Dữ liệu tổng hợp trực tiếp từ PostgreSQL bằng JOIN &amp; GROUP BY.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <label class="date-label">Từ <input id="report-from" type="date" /></label>
+          <label class="date-label">Đến <input id="report-to" type="date" /></label>
+          <select id="report-category" aria-label="Lọc thể loại báo cáo"><option value="">Tất cả thể loại</option></select>
+          <button id="report-run-btn" class="btn btn-primary">Cập nhật</button>
+        </div>
+
+        <div id="reports-error" class="alert alert-error hidden" role="alert"></div>
+
+        <div class="reports-grid">
+          <div class="surface-card">
+            <div class="card-head">
+              <h2>Top sách mượn nhiều nhất</h2>
+              <span class="tag tag-neutral">Top 5</span>
+            </div>
+            <div id="chart-top-books" class="chart-panel"></div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Đầu sách</th>
+                    <th>Thể loại</th>
+                    <th>Lượt</th>
+                    <th>Tồn</th>
+                  </tr>
+                </thead>
+                <tbody id="report-top-books"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="card-head">
+              <h2>Lượt mượn theo tháng</h2>
+              <div class="legend">
+                <span><i class="dot dot-teal"></i>Đã trả</span>
+                <span><i class="dot dot-amber"></i>Đang mượn</span>
+              </div>
+            </div>
+            <div id="chart-monthly" class="chart-panel"></div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tháng</th>
+                    <th>Phiếu</th>
+                    <th>Tổng</th>
+                    <th>Đã trả</th>
+                    <th>Đang giữ</th>
+                    <th>Quá hạn</th>
+                  </tr>
+                </thead>
+                <tbody id="report-monthly"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-card" style="margin-top:20px;">
+          <div class="card-head">
+            <h2>Độc giả đang có sách quá hạn</h2>
+            <span class="tag tag-danger">Cần nhắc hạn</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Độc giả</th>
+                  <th>Liên hệ</th>
+                  <th>Số lượng trễ</th>
+                  <th>Hạn sớm nhất</th>
+                  <th>Trễ tối đa</th>
+                </tr>
+              </thead>
+              <tbody id="report-overdue"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====== TAB 6: TÀI KHOẢN ====== -->
+      <section id="tab-account" class="tab-panel" aria-labelledby="heading-account">
+        <div class="section-head">
+          <div>
+            <h1 id="heading-account" class="page-title">Tài khoản cá nhân</h1>
+            <p class="page-sub">Thông tin hồ sơ theo phân quyền và đổi mật khẩu bảo mật.</p>
+          </div>
+        </div>
+
+        <div class="account-grid">
+          <div class="surface-card card-body">
+            <h2 class="card-subhead">Hồ sơ của bạn</h2>
+            <div id="account-profile" class="profile-list"></div>
+          </div>
+
+          <div class="surface-card card-body">
+            <h2 class="card-subhead">Đổi mật khẩu</h2>
+            <div id="password-error" class="alert alert-error hidden" role="alert" style="margin-top:12px;"></div>
+            <form id="password-form" style="margin-top:14px;">
+              <div class="form-group">
+                <label for="cur-password">Mật khẩu hiện tại</label>
+                <input id="cur-password" type="password" required autocomplete="current-password" />
+              </div>
+              <div class="form-group">
+                <label for="new-password">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+                <input id="new-password" type="password" required minlength="6" autocomplete="new-password" />
+              </div>
+              <button type="submit" class="btn btn-primary">Lưu mật khẩu</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= MODAL CHUNG ================= -->
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Biểu mẫu</h3>
+        <button id="modal-close" class="icon-btn" aria-label="Đóng hộp thoại">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18" /><line x1="6" x2="18" y1="6" y2="18" /></svg>
+        </button>
+      </div>
+      <div id="modal-error" class="alert alert-error hidden" role="alert"></div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js?v=6"></script>
+</body>
+</html>
