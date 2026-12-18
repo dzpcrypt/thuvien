@@ -427,7 +427,28 @@ flowchart LR
 | 6 | **Báo cáo thống kê** | Bộ lọc khoảng ngày & thể loại, hiển thị 3 bảng thống kê Top sách, Lượt mượn theo tháng, Độc giả quá hạn | `GET /api/reports/top-books`, `GET /api/reports/monthly-borrows`, `GET /api/reports/overdue-readers` |
 | 7 | **Tài khoản** | Xem thông tin hồ sơ Thủ thư/Độc giả, đổi mật khẩu, đăng xuất | `GET /api/auth/me`, `PUT /api/auth/password`, `POST /api/auth/logout` |
 
-> **Ảnh chụp màn hình:** Sau khi chạy `npm.cmd start` và mở `http://localhost:3000`, nhóm chụp ảnh các màn hình (Đăng nhập, Danh sách Sách, Modal Lập phiếu mượn, Báo cáo thống kê) lưu vào `docs/screenshots/` và chèn vào mục này khi xuất PDF báo cáo.
+### 8.2. Ảnh chụp màn hình thực tế
+
+#### 1. Màn hình Đăng nhập (hỗ trợ điền nhanh tài khoản demo)
+![Màn hình Đăng nhập](screenshots/01_login.png)
+
+#### 2. Màn hình Danh mục Sách — Chế độ Bảng (Tìm kiếm, lọc tức thì, phân trang)
+![Danh mục Sách dạng bảng](screenshots/02_books_table.png)
+
+#### 3. Màn hình Danh mục Sách — Chế độ Lưới thẻ sách (Editorial Grid)
+![Danh mục Sách dạng lưới](screenshots/03_books_grid.png)
+
+#### 4. Màn hình Quản lý Mượn / Trả sách (Thủ thư)
+![Quản lý Mượn / Trả sách](screenshots/04_borrows.png)
+
+#### 5. Màn hình Báo cáo thống kê (JOIN + GROUP BY kèm biểu đồ)
+![Báo cáo thống kê](screenshots/05_reports.png)
+
+#### 6. Giao diện phân quyền Độc giả (ẩn chức năng quản trị, chỉ hiển thị phiếu mượn cá nhân)
+![Giao diện phân quyền Độc giả](screenshots/06_reader_role.png)
+
+#### 7. Tài liệu Swagger UI (`/api-docs`)
+![Swagger UI](screenshots/07_swagger.png)
 
 ---
 
