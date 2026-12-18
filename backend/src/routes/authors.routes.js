@@ -30,7 +30,11 @@ router.post('/', authenticate, requireRole('librarian'), async (req, res, next) 
        RETURNING author_id, full_name, nationality, birth_year`,
       [full_name.trim(), nationality ? String(nationality).trim() : null, birth_year || null]
     );
-    return res.status(201).json({ data: result.rows[0] });
+    const created = result.rows[0];
+    return res
+      .status(201)
+      .location(`/api/v1/authors/${created.author_id}`)
+      .json({ data: created });
   } catch (err) {
     return next(err);
   }
