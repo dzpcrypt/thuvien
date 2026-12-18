@@ -1,121 +1,131 @@
-# Hệ thống Quản lý Thư viện (Library Management System)
+# Hệ thống Quản lý Thư viện (`thuvien`)
 
-Đồ án môn **Lập trình Cơ sở dữ liệu** — sử dụng **PostgreSQL**, **Node.js (Express + `pg` SQL thuần)** và **HTML/CSS/JS thuần**.
+Đồ án môn **Lập trình Cơ sở dữ liệu** — xây dựng hệ thống quản lý thư viện hoàn chỉnh sử dụng **PostgreSQL**, **Node.js (Express + `pg`)** và giao diện web **HTML/CSS/JavaScript thuần**.
 
-## Thành viên nhóm (5 sinh viên)
+## Tính năng chính
 
-| STT | MSSV | Họ và tên | Tỷ lệ đóng góp |
-| :-: | :--- | :--- | :-: |
-| 1 | `2403700322` | Nguyễn Tiến Bình | 20% |
-| 2 | `2403700206` | Lương Tiểu Long | 20% |
-| 3 | `2403700336` | Nguyễn Đức Thành Tài | 20% |
-| 4 | `2403700213` | Trần Quang Khải | 20% |
-| 5 | `2403700169` | Phạm Tuấn Khanh | 20% |
+- **Thiết kế CSDL PostgreSQL chuẩn 3NF (9 bảng):**
+  - Quan hệ tổng quát/chuyên biệt (**IS-A**): `users` → `librarians` & `readers`.
+  - Hai quan hệ nhiều–nhiều (**N–N**): `books ↔ authors` (`book_authors`) và `borrow_slips ↔ books` (`borrow_details`).
+  - **6 chỉ mục** tối ưu tìm kiếm, lọc và báo cáo (gồm Expression Index và Partial Index).
+- **Lập trình phía CSDL & Giao dịch (Transaction):**
+  - `sp_create_borrow_slip`: lập phiếu mượn nguyên tử, khóa dòng `FOR UPDATE`, kiểm tra và trừ tồn kho, tự động `ROLLBACK` khi hết sách hoặc vượt hạn mức.
+  - `sp_return_borrow_slip`: xử lý trả toàn bộ hoặc trả lẻ từng cuốn và hoàn kho tự động.
+  - `fn_count_active_borrows` & Trigger `trg_check_borrow_limit`: kiểm soát trạng thái thẻ và giới hạn số sách đang giữ ở tầng CSDL.
+- **Backend REST API (27 endpoint chính):**
+  - Xác thực JWT, thu hồi token khi đăng xuất, phân quyền 2 vai trò (`librarian`, `reader`).
+  - CRUD đầy đủ cho Thể loại, Sách, Độc giả và Phiếu mượn/trả (hỗ trợ tìm kiếm, lọc, sắp xếp, phân trang).
+  - 3 API báo cáo thống kê sử dụng `JOIN` + `GROUP BY` có tham số lọc theo thời gian và thể loại.
+  - Chống SQL Injection bằng câu truy vấn tham số hóa (`$1, $2`) và danh sách trắng cột sắp xếp.
+  - Tích hợp tài liệu **Swagger UI** (`/api-docs`) và bộ **56 ca kiểm thử tự động**.
+- **Giao diện Web:** Hỗ trợ đăng nhập, chế độ xem bảng / lưới thẻ sách, lọc tức thì, lập phiếu mượn/trả, xem 3 báo cáo thống kê kèm biểu đồ và chế độ Sáng/Tối.
 
-## Cấu trúc thư mục
+## Thành viên thực hiện
+
+| STT | MSSV | Họ và tên | Phần việc chính | Đóng góp |
+| :-: | :--- | :--- | :--- | :-: |
+| 1 | `2403700322` | Nguyễn Tiến Bình | Thiết kế CSDL (ER/EER, 3NF), Index, Procedure, Function & Trigger | 20% |
+| 2 | `2403700206` | Lương Tiểu Long | Backend Express, Xác thực JWT, Phân quyền RBAC, CRUD Thể loại & Sách | 20% |
+| 3 | `2403700336` | Nguyễn Đức Thành Tài | Backend CRUD Độc giả (IS-A), Phiếu mượn/trả (Transaction) & Error Handler | 20% |
+| 4 | `2403700213` | Trần Quang Khải | 3 API Báo cáo thống kê, Swagger OpenAPI & Bộ 56 ca kiểm thử tự động | 20% |
+| 5 | `2403700169` | Phạm Tuấn Khanh | Giao diện Frontend (HTML/CSS/JS), tích hợp API & Báo cáo tổng hợp | 20% |
+
+## Cấu trúc dự án
 
 ```text
-Project/
-├── README.md                  # Hướng dẫn cài đặt, chạy và tài khoản demo
+thuvien/
+├── README.md                  # Giới thiệu, cài đặt và tài khoản demo
 ├── database/
-│   ├── 01_schema.sql          # 9 bảng chuẩn 3NF, ràng buộc, 6 chỉ mục
-│   ├── 02_routines.sql        # 1 Function, 1 Trigger, 2 Stored Procedures (Transaction)
-│   ├── 03_seed.sql            # Dữ liệu mẫu giả lập (không dùng thông tin thật)
-│   └── run_all.sql            # Script gộp cho psql
+│   ├── 01_schema.sql          # Tạo 9 bảng (3NF), ràng buộc và 6 chỉ mục
+│   ├── 02_routines.sql        # 1 Function, 1 Trigger, 2 Stored Procedures
+│   ├── 03_seed.sql            # Dữ liệu mẫu (15 đầu sách, 3 thể loại, tài khoản giả lập)
+│   └── run_all.sql            # Script chạy gộp bằng psql
 ├── backend/
-│   ├── .env.example           # Mẫu biến môi trường
+│   ├── .env.example           # Mẫu cấu hình biến môi trường
 │   ├── package.json
-│   ├── src/                   # REST API (27 endpoint chính + Swagger UI)
-│   └── tests/api.test.js      # Bộ kiểm thử tự động 56 test cases
+│   ├── src/                   # Mã nguồn REST API & Swagger UI
+│   └── tests/api.test.js      # 56 ca kiểm thử API tự động
 ├── frontend/
-│   ├── index.html             # Giao diện web (Đăng nhập, CRUD, Mượn/Trả, Báo cáo)
+│   ├── index.html             # Giao diện web quản lý thư viện
 │   ├── styles.css
 │   └── app.js
 └── docs/
-    └── BAO_CAO_DO_AN.md       # Báo cáo đầy đủ 12 mục, sơ đồ ER/EER, chứng minh 3NF
+    └── BAO_CAO_DO_AN.md       # Báo cáo chi tiết 12 mục
 ```
 
-## Yêu cầu môi trường
+## Công nghệ sử dụng
 
-- **PostgreSQL** 15 trở lên (đang chạy dịch vụ ở cổng `5432`)
-- **Node.js** 18 trở lên (kiểm tra bằng `node -v`)
+- **CSDL:** PostgreSQL 15+
+- **Backend:** Node.js 18+, Express, `pg`, `bcryptjs`, `jsonwebtoken`, `swagger-ui-express`
+- **Kiểm thử:** `node:test`, `supertest`
+- **Frontend:** HTML5, CSS3, JavaScript (Fetch API)
 
-## Hướng dẫn cài đặt và chạy nhanh
+## Cài đặt và chạy dự án
 
-### Bước 1: Cấu hình biến môi trường
+### 1. Clone kho mã nguồn
 
-Sao chép file mẫu `backend/.env.example` thành `backend/.env` và điền mật khẩu user `postgres` của máy bạn:
-
-```powershell
-Copy-Item backend\.env.example backend\.env
+```bash
+git clone https://github.com/dzpcrypt/thuvien.git
+cd thuvien
 ```
 
-Nội dung `backend/.env`:
+### 2. Cấu hình biến môi trường
+
+Tạo file `backend/.env` từ file mẫu `backend/.env.example`:
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Cập nhật thông tin kết nối PostgreSQL trong `backend/.env`:
+
 ```env
 PORT=3000
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=library_db
 DB_USER=postgres
-DB_PASSWORD=<mat_khau_postgres_cua_ban>
+DB_PASSWORD=your_postgres_password
 JWT_SECRET=library_project_secret_key_change_in_prod
 JWT_EXPIRES_IN=8h
 ```
 
-### Bước 2: Cài thư viện Backend
+### 3. Cài đặt thư viện và khởi tạo CSDL
 
-```powershell
+```bash
 cd backend
-npm.cmd install
+npm install
+npm run db:init
 ```
 
-### Bước 3: Khởi tạo CSDL PostgreSQL
+*(Hoặc nạp thủ công bằng `psql` theo thứ tự: `01_schema.sql` → `02_routines.sql` → `03_seed.sql`).*
 
-**Cách 1 (Khuyên dùng — tự tạo database `library_db` và chạy đủ 3 file SQL theo đúng thứ tự):**
-```powershell
-cd backend
-npm.cmd run db:init
+### 4. Chạy ứng dụng
+
+```bash
+npm start
 ```
 
-**Cách 2 (Chạy thủ công bằng `psql`):**
-```powershell
-psql -U postgres -c "CREATE DATABASE library_db;"
-psql -U postgres -d library_db -f database/01_schema.sql
-psql -U postgres -d library_db -f database/02_routines.sql
-psql -U postgres -d library_db -f database/03_seed.sql
-```
-
-### Bước 4: Khởi chạy ứng dụng (Backend + Frontend + Swagger)
-
-```powershell
-cd backend
-npm.cmd start
-```
-
-Sau khi chạy thành công, mở trình duyệt truy cập:
-- **Giao diện Web (Frontend):** http://localhost:3000
+- **Ứng dụng Web:** http://localhost:3000
 - **Tài liệu API (Swagger UI):** http://localhost:3000/api-docs
 - **Health Check:** http://localhost:3000/api/health
 
-### Bước 5: Chạy bộ kiểm thử tự động (56 test cases)
+### 5. Chạy kiểm thử tự động
 
-```powershell
-cd backend
-npm.cmd test
+```bash
+npm test
 ```
-
-> Lưu ý: Bộ kiểm thử sẽ tự động nạp lại dữ liệu mẫu chuẩn (`01_schema.sql`, `02_routines.sql`, `03_seed.sql`) trước và sau khi chạy để đảm bảo kết quả nhất quán.
 
 ## Tài khoản demo
 
-| Vai trò | Username | Mật khẩu | Ghi chú |
+| Vai trò | Username | Mật khẩu | Mô tả |
 | :--- | :--- | :--- | :--- |
-| **Thủ thư (`librarian`)** | `librarian1` | `admin123` | Toàn quyền quản lý Sách, Thể loại, Độc giả, Mượn/Trả, Báo cáo |
+| **Thủ thư (`librarian`)** | `librarian1` | `admin123` | Quản trị thư viện — toàn quyền CRUD, mượn/trả và xem báo cáo |
 | **Thủ thư (`librarian`)** | `librarian2` | `lib123` | Thủ thư quầy lưu thông |
-| **Độc giả (`reader`)** | `reader1` | `reader123` | Xem sách/thể loại, xem hồ sơ & phiếu mượn của bản thân |
-| **Độc giả (`reader`)** | `reader2` | `reader123` | Độc giả đang có phiếu quá hạn (hiện trên báo cáo quá hạn) |
-| **Độc giả (`reader`)** | `reader6` | `reader123` | Thẻ đang bị tạm khóa (`suspended`) — dùng demo chặn mượn |
+| **Độc giả (`reader`)** | `reader1` | `reader123` | Độc giả thẻ hoạt động — tra cứu sách và xem phiếu mượn cá nhân |
+| **Độc giả (`reader`)** | `reader2` | `reader123` | Độc giả đang có phiếu quá hạn |
+| **Độc giả (`reader`)** | `reader6` | `reader123` | Độc giả có thẻ tạm khóa (`suspended`) |
 
-## Xem báo cáo đầy đủ
+## Tài liệu báo cáo
 
-Mở file [docs/BAO_CAO_DO_AN.md](docs/BAO_CAO_DO_AN.md) để xem toàn bộ 12 mục báo cáo, lược đồ EER/quan hệ, chứng minh 3NF, từ điển dữ liệu, bảng API và bảng phân công thành viên.
+Chi tiết thiết kế ER/EER, chứng minh 3NF, từ điển dữ liệu, giải thích Procedure/Trigger/Index và kết quả kiểm thử được trình bày tại [docs/BAO_CAO_DO_AN.md](docs/BAO_CAO_DO_AN.md).
