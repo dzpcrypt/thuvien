@@ -23,18 +23,18 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.get('/api-docs.json', (_req, res) => res.json(swaggerSpec));
 
 // Health check
-app.get('/api/health', (_req, res) => {
-  res.status(200).json({ status: 'ok', service: 'library-management-api' });
+app.get('/api/v1/health', (_req, res) => {
+  res.status(200).json({ status: 'ok', version: 'v1', service: 'library-management-api' });
 });
 
-// REST API routes (27 core endpoints + 2 author helpers)
-app.use('/api/auth', authRoutes);
-app.use('/api/categories', categoriesRoutes);
-app.use('/api/authors', authorsRoutes);
-app.use('/api/books', booksRoutes);
-app.use('/api/readers', readersRoutes);
-app.use('/api/borrows', borrowsRoutes);
-app.use('/api/reports', reportsRoutes);
+// REST API v1 routes (27 core endpoints + 2 author helpers)
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/categories', categoriesRoutes);
+app.use('/api/v1/authors', authorsRoutes);
+app.use('/api/v1/books', booksRoutes);
+app.use('/api/v1/readers', readersRoutes);
+app.use('/api/v1/borrows', borrowsRoutes);
+app.use('/api/v1/reports', reportsRoutes);
 
 // Phục vụ giao diện Frontend tĩnh từ thư mục frontend/
 const frontendDir = path.resolve(__dirname, '../../frontend');
@@ -42,7 +42,12 @@ app.use(express.static(frontendDir));
 
 // 404 cho các route /api không tồn tại
 app.use('/api', (req, res) => {
-  res.status(404).json({ error: `Không tìm thấy endpoint: ${req.method} ${req.originalUrl}` });
+  res.status(404).json({
+    error: {
+      code: 'NOT_FOUND',
+      message: `Không tìm thấy endpoint: ${req.method} ${req.originalUrl}`,
+    },
+  });
 });
 
 // Middleware xử lý lỗi tập trung

@@ -102,7 +102,11 @@ router.post('/', authenticate, requireRole('librarian'), async (req, res, next) 
       [name.trim(), description ? String(description).trim() : null]
     );
 
-    return res.status(201).json({ data: result.rows[0] });
+    const created = result.rows[0];
+    return res
+      .status(201)
+      .location(`/api/v1/categories/${created.category_id}`)
+      .json({ data: created });
   } catch (err) {
     return next(err);
   }

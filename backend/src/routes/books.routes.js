@@ -224,7 +224,10 @@ router.post('/', authenticate, requireRole('librarian'), async (req, res, next) 
       return fetchBookById(client, bookId);
     });
 
-    return res.status(201).json({ data: createdBook });
+    return res
+      .status(201)
+      .location(`/api/v1/books/${createdBook.book_id}`)
+      .json({ data: createdBook });
   } catch (err) {
     return next(err);
   }
