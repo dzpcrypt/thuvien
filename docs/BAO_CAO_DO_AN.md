@@ -2,6 +2,8 @@
 
 ## 1. Thông tin chung
 
+- **Môn học:** BIT117E1C01 – Lập trình Cơ sở dữ liệu
+- **Giảng viên hướng dẫn:** TS. Vũ Thị Mỹ Hằng
 - **Tên đề tài:** Hệ thống Quản lý Thư viện (Library Management System)
 - **Hệ quản trị CSDL:** PostgreSQL
 - **Liên kết kho Git:** https://github.com/dzpcrypt/thuvien
@@ -67,7 +69,7 @@ flowchart TD
     D --> R
 ```
 
-- **Giải thích IS-A:** Mỗi tài khoản trong `USER` bắt buộc thuộc đúng một trong hai nhóm chuyên biệt là `LIBRARIAN` (Thủ thư) hoặc `READER` (Độc giả) — ràng buộc **Total & Disjoint**, phân biệt bởi thuộc tính `role`.
+- **Giải thích IS-A (Quy tắc ánh xạ R9 – Option A):** Mỗi tài khoản trong `USER` bắt buộc thuộc đúng một trong hai nhóm chuyên biệt là `LIBRARIAN` (Thủ thư) hoặc `READER` (Độc giả) — ràng buộc **Total & Disjoint**, phân biệt bởi thuộc tính `role` (subtype discriminator).
 
 ### 3.2. Lược đồ ER tổng thể (7 tập thực thể chính, 2 quan hệ N–N)
 
@@ -217,7 +219,7 @@ erDiagram
 
 | Tên chỉ mục | Bảng & Cột | Loại | Truy vấn được lợi & lý do tạo |
 | :--- | :--- | :--- | :--- |
-| `idx_books_category_id` | `books(category_id)` | B-Tree | Tăng tốc lọc sách theo thể loại (`GET /api/books?category_id=...`) và phép `JOIN` ở báo cáo Top sách. |
+| `idx_books_category_id` | `books(category_id)` | B-Tree | Tăng tốc lọc sách theo thể loại (`GET /api/v1/books?category_id=...`) và phép `JOIN` ở báo cáo Top sách. |
 | `idx_books_title_lower` | `books(LOWER(title))` | Expression B-Tree | Tăng tốc tìm kiếm tên sách không phân biệt hoa/thường (`LOWER(b.title) LIKE LOWER(...)`). |
 | `idx_borrow_slips_reader_status` | `borrow_slips(reader_id, status)` | Composite B-Tree | Tối ưu hàm `fn_count_active_borrows(reader_id)` và lọc phiếu mượn theo độc giả/trạng thái. |
 | `idx_borrow_slips_borrow_date` | `borrow_slips(borrow_date)` | B-Tree | Tăng tốc lọc khoảng thời gian `from..to` và gom nhóm theo tháng ở báo cáo `monthly-borrows`. |
@@ -311,12 +313,13 @@ erDiagram
 ### 6.1. Function `fn_count_active_borrows(p_reader_id INT)`
 - **Mục đích:** Tính tổng số cuốn sách độc giả đang mượn chưa trả.
 - **Tham số:** `p_reader_id INT` (mã độc giả). Trả về `INT`.
-- **Lý do đặt ở CSDL:** Được tái sử dụng đồng nhất ở cả Trigger (`trg_check_borrow_limit`), API `GET /api/readers`, và API `GET /api/auth/me`, tránh trùng lặp công thức ở nhiều tầng.
+- **Lý do đặt ở CSDL:** Được tái sử dụng đồng nhất ở cả Trigger (`trg_check_borrow_limit`), API `GET /api/v1/readers`, và API `GET /api/v1/auth/me`, tránh trùng lặp công thức ở nhiều tầng.
 - **Mã nguồn:**
   ```sql
   CREATE OR REPLACE FUNCTION fn_count_active_borrows(p_reader_id INT)
   RETURNS INT
   LANGUAGE plpgsql
+  STABLE
   AS $$
   DECLARE
       v_count INT;
@@ -576,39 +579,39 @@ flowchart LR
 
 | STT | Nhóm | Phương thức | Đường dẫn | Mô tả | Vai trò được phép | Mã trạng thái |
 | :-: | :--- | :---: | :--- | :--- | :--- | :--- |
-| 1 | Auth | `POST` | `/api/auth/login` | Đăng nhập, cấp JWT | Công khai | `200, 400, 401, 403` |
-| 2 | Auth | `POST` | `/api/auth/logout` | Đăng xuất, thu hồi token | `librarian`, `reader` | `200, 401` |
-| 3 | Auth | `GET` | `/api/auth/me` | Xem hồ sơ người dùng hiện tại | `librarian`, `reader` | `200, 401, 404` |
-| 4 | Auth | `PUT` | `/api/auth/password` | Đổi mật khẩu cá nhân | `librarian`, `reader` | `200, 400, 401` |
-| 5 | Categories | `GET` | `/api/categories` | Danh sách thể loại (tìm, sắp xếp, phân trang) | `librarian`, `reader` | `200, 400, 401` |
-| 6 | Categories | `GET` | `/api/categories/:id` | Chi tiết thể loại kèm số sách | `librarian`, `reader` | `200, 400, 401, 404` |
-| 7 | Categories | `POST` | `/api/categories` | Thêm thể loại mới | `librarian` | `201, 400, 401, 403, 409` |
-| 8 | Categories | `PUT` | `/api/categories/:id` | Cập nhật thể loại | `librarian` | `200, 400, 401, 403, 404, 409` |
-| 9 | Categories | `DELETE` | `/api/categories/:id` | Xóa thể loại (chặn nếu còn sách) | `librarian` | `204, 400, 401, 403, 404, 409` |
-| 10 | Books | `GET` | `/api/books` | Danh sách sách (tìm, lọc thể loại/năm/còn sách, sắp xếp, phân trang) | `librarian`, `reader` | `200, 400, 401` |
-| 11 | Books | `GET` | `/api/books/:id` | Chi tiết sách kèm danh sách tác giả | `librarian`, `reader` | `200, 400, 401, 404` |
-| 12 | Books | `POST` | `/api/books` | Thêm sách mới + liên kết N–N tác giả | `librarian` | `201, 400, 401, 403, 404, 409` |
-| 13 | Books | `PUT` | `/api/books/:id` | Cập nhật sách và tác giả | `librarian` | `200, 400, 401, 403, 404, 409` |
-| 14 | Books | `DELETE` | `/api/books/:id` | Xóa sách (chặn nếu có lịch sử mượn) | `librarian` | `204, 400, 401, 403, 404, 409` |
-| 15 | Readers | `GET` | `/api/readers` | Danh sách độc giả (tìm, lọc trạng thái thẻ, phân trang) | `librarian` | `200, 400, 401, 403` |
-| 16 | Readers | `GET` | `/api/readers/:id` | Chi tiết độc giả (reader chỉ xem của mình) | `librarian`, `reader` (chính chủ) | `200, 400, 401, 403, 404` |
-| 17 | Readers | `POST` | `/api/readers` | Tạo độc giả (`users` + `readers` trong transaction) | `librarian` | `201, 400, 401, 403, 409` |
-| 18 | Readers | `PUT` | `/api/readers/:id` | Cập nhật hồ sơ & trạng thái thẻ | `librarian` | `200, 400, 401, 403, 404, 409` |
-| 19 | Readers | `DELETE` | `/api/readers/:id` | Xóa độc giả (chặn nếu có phiếu mượn) | `librarian` | `204, 400, 401, 403, 404, 409` |
-| 20 | Borrows | `GET` | `/api/borrows` | Danh sách phiếu mượn (lọc trạng thái/ngày/độc giả; reader chỉ thấy phiếu mình) | `librarian`, `reader` | `200, 400, 401` |
-| 21 | Borrows | `GET` | `/api/borrows/:id` | Chi tiết phiếu mượn & sách trong phiếu | `librarian`, `reader` (chính chủ) | `200, 400, 401, 403, 404` |
-| 22 | Borrows | `POST` | `/api/borrows` | Lập phiếu mượn (`CALL sp_create_borrow_slip`) | `librarian` | `201, 400, 401, 403, 404, 409` |
-| 23 | Borrows | `PUT` | `/api/borrows/:id` | Trả sách (`CALL sp_return_borrow_slip`) hoặc gia hạn | `librarian` | `200, 400, 401, 403, 404, 409` |
-| 24 | Borrows | `DELETE` | `/api/borrows/:id` | Xóa phiếu và tự hoàn kho sách chưa trả | `librarian` | `204, 400, 401, 403, 404` |
-| 25 | Reports | `GET` | `/api/reports/top-books` | Top sách mượn nhiều nhất (`JOIN` + `GROUP BY`, lọc ngày/thể loại) | `librarian` | `200, 400, 401, 403` |
-| 26 | Reports | `GET` | `/api/reports/monthly-borrows` | Lượt mượn theo tháng (`JOIN` + `GROUP BY`, lọc ngày/thể loại) | `librarian` | `200, 400, 401, 403` |
-| 27 | Reports | `GET` | `/api/reports/overdue-readers` | Độc giả quá hạn (`JOIN` + `GROUP BY`, lọc ngày & số ngày trễ) | `librarian` | `200, 400, 401, 403` |
+| 1 | Auth | `POST` | `/api/v1/auth/login` | Đăng nhập, cấp JWT | Công khai | `200, 400, 401, 403` |
+| 2 | Auth | `POST` | `/api/v1/auth/logout` | Đăng xuất, thu hồi token | `librarian`, `reader` | `200, 401` |
+| 3 | Auth | `GET` | `/api/v1/auth/me` | Xem hồ sơ người dùng hiện tại | `librarian`, `reader` | `200, 401, 404` |
+| 4 | Auth | `PUT` | `/api/v1/auth/password` | Đổi mật khẩu cá nhân | `librarian`, `reader` | `200, 400, 401` |
+| 5 | Categories | `GET` | `/api/v1/categories` | Danh sách thể loại (tìm, sắp xếp, phân trang) | `librarian`, `reader` | `200, 400, 401` |
+| 6 | Categories | `GET` | `/api/v1/categories/:id` | Chi tiết thể loại kèm số sách | `librarian`, `reader` | `200, 400, 401, 404` |
+| 7 | Categories | `POST` | `/api/v1/categories` | Thêm thể loại mới | `librarian` | `201, 400, 401, 403, 409` |
+| 8 | Categories | `PUT` | `/api/v1/categories/:id` | Cập nhật thể loại | `librarian` | `200, 400, 401, 403, 404, 409` |
+| 9 | Categories | `DELETE` | `/api/v1/categories/:id` | Xóa thể loại (chặn nếu còn sách) | `librarian` | `204, 400, 401, 403, 404, 409` |
+| 10 | Books | `GET` | `/api/v1/books` | Danh sách sách (tìm, lọc thể loại/năm/còn sách, sắp xếp, phân trang) | `librarian`, `reader` | `200, 400, 401` |
+| 11 | Books | `GET` | `/api/v1/books/:id` | Chi tiết sách kèm danh sách tác giả | `librarian`, `reader` | `200, 400, 401, 404` |
+| 12 | Books | `POST` | `/api/v1/books` | Thêm sách mới + liên kết N–N tác giả | `librarian` | `201, 400, 401, 403, 404, 409` |
+| 13 | Books | `PUT` | `/api/v1/books/:id` | Cập nhật sách và tác giả | `librarian` | `200, 400, 401, 403, 404, 409` |
+| 14 | Books | `DELETE` | `/api/v1/books/:id` | Xóa sách (chặn nếu có lịch sử mượn) | `librarian` | `204, 400, 401, 403, 404, 409` |
+| 15 | Readers | `GET` | `/api/v1/readers` | Danh sách độc giả (tìm, lọc trạng thái thẻ, phân trang) | `librarian` | `200, 400, 401, 403` |
+| 16 | Readers | `GET` | `/api/v1/readers/:id` | Chi tiết độc giả (reader chỉ xem của mình) | `librarian`, `reader` (chính chủ) | `200, 400, 401, 403, 404` |
+| 17 | Readers | `POST` | `/api/v1/readers` | Tạo độc giả (`users` + `readers` trong transaction) | `librarian` | `201, 400, 401, 403, 409` |
+| 18 | Readers | `PUT` | `/api/v1/readers/:id` | Cập nhật hồ sơ & trạng thái thẻ | `librarian` | `200, 400, 401, 403, 404, 409` |
+| 19 | Readers | `DELETE` | `/api/v1/readers/:id` | Xóa độc giả (chặn nếu có phiếu mượn) | `librarian` | `204, 400, 401, 403, 404, 409` |
+| 20 | Borrows | `GET` | `/api/v1/borrows` | Danh sách phiếu mượn (lọc trạng thái/ngày/độc giả; reader chỉ thấy phiếu mình) | `librarian`, `reader` | `200, 400, 401` |
+| 21 | Borrows | `GET` | `/api/v1/borrows/:id` | Chi tiết phiếu mượn & sách trong phiếu | `librarian`, `reader` (chính chủ) | `200, 400, 401, 403, 404` |
+| 22 | Borrows | `POST` | `/api/v1/borrows` | Lập phiếu mượn (`CALL sp_create_borrow_slip`) | `librarian` | `201, 400, 401, 403, 404, 422` |
+| 23 | Borrows | `PUT` | `/api/v1/borrows/:id` | Trả sách (`CALL sp_return_borrow_slip`) hoặc gia hạn | `librarian` | `200, 400, 401, 403, 404, 422` |
+| 24 | Borrows | `DELETE` | `/api/v1/borrows/:id` | Xóa phiếu và tự hoàn kho sách chưa trả | `librarian` | `204, 400, 401, 403, 404` |
+| 25 | Reports | `GET` | `/api/v1/reports/top-books` | Top sách mượn nhiều nhất (`JOIN` + `GROUP BY`, lọc ngày/thể loại) | `librarian` | `200, 400, 401, 403` |
+| 26 | Reports | `GET` | `/api/v1/reports/monthly-borrows` | Lượt mượn theo tháng (`JOIN` + `GROUP BY`, lọc ngày/thể loại) | `librarian` | `200, 400, 401, 403` |
+| 27 | Reports | `GET` | `/api/v1/reports/overdue-readers` | Độc giả quá hạn (`JOIN` + `GROUP BY`, lọc ngày & số ngày trễ) | `librarian` | `200, 400, 401, 403` |
 
-*(Ngoài ra hệ thống có 2 endpoint phụ trợ `GET/POST /api/authors` phục vụ danh sách chọn tác giả trên form thêm sách).*
+*(Ngoài ra hệ thống có 2 endpoint phụ trợ `GET/POST /api/v1/authors` phục vụ danh sách chọn tác giả trên form thêm sách).*
 
 ### 7.3. Cơ chế xác thực, phân quyền và chống SQL Injection
-- **Xác thực:** Người dùng đăng nhập nhận JWT ký bằng `JWT_SECRET` (hạn 8 giờ), gửi kèm trong header `Authorization: Bearer <token>`. Khi gọi `/api/auth/logout`, token được đưa vào danh sách thu hồi (`revokedTokens`) và bị từ chối ngay ở các lần gọi sau (`401`).
-- **Phân quyền (RBAC):** Middleware `requireRole('librarian')` bảo vệ toàn bộ endpoint quản trị và báo cáo (`403` nếu độc giả truy cập). Với `GET /api/readers/:id` và `GET /api/borrows`, hệ thống đối chiếu `req.user.user_id` để độc giả chỉ truy cập dữ liệu của chính mình.
+- **Xác thực:** Người dùng đăng nhập nhận JWT ký bằng `JWT_SECRET` (hạn 8 giờ), gửi kèm trong header `Authorization: Bearer <token>`. Khi gọi `/api/v1/auth/logout`, token được đưa vào danh sách thu hồi (`revokedTokens`) và bị từ chối ngay ở các lần gọi sau (`401`).
+- **Phân quyền (RBAC):** Middleware `requireRole('librarian')` bảo vệ toàn bộ endpoint quản trị và báo cáo (`403` nếu độc giả truy cập). Với `GET /api/v1/readers/:id` và `GET /api/v1/borrows`, hệ thống đối chiếu `req.user.user_id` để độc giả chỉ truy cập dữ liệu của chính mình.
 - **Chống SQL Injection:**
   1. **100% câu truy vấn SQL dùng tham số hóa (`$1, $2, ...`)** của thư viện `pg`, tuyệt đối không nối chuỗi input người dùng vào SQL.
   2. Các mệnh đề không thể tham số hóa như `ORDER BY <cột> <hướng>` đều được đối chiếu qua **danh sách trắng (whitelist)** cố định trong `src/utils/pagination.js`.
@@ -622,13 +625,13 @@ flowchart LR
 
 | STT | Màn hình | Chức năng chính | Endpoint đã gọi |
 | :-: | :--- | :--- | :--- |
-| 1 | **Đăng nhập** | Nhập username/password, điền nhanh tài khoản demo, báo lỗi `401/400` rõ ràng | `POST /api/auth/login`, `GET /api/auth/me` |
-| 2 | **Quản lý Sách** | Bảng danh sách, tìm kiếm, lọc thể loại/còn sách, sắp xếp, phân trang, modal thêm/sửa kèm chọn nhiều tác giả, xóa | `GET/POST/PUT/DELETE /api/books`, `GET /api/categories`, `GET /api/authors` |
-| 3 | **Quản lý Thể loại** | Danh sách thể loại kèm số đầu sách, tìm kiếm, phân trang, thêm/sửa/xóa | `GET/POST/PUT/DELETE /api/categories` |
-| 4 | **Mượn / Trả sách** | Danh sách phiếu mượn (lọc trạng thái/tìm kiếm), modal lập phiếu mượn nhiều sách, nút Trả toàn bộ, xóa phiếu | `GET/POST/PUT/DELETE /api/borrows`, `GET /api/readers`, `GET /api/books` |
-| 5 | **Quản lý Độc giả** | Danh sách độc giả + số sách đang giữ, lọc trạng thái thẻ, thêm/sửa/xóa | `GET/POST/PUT/DELETE /api/readers` |
-| 6 | **Báo cáo thống kê** | Bộ lọc khoảng ngày & thể loại, hiển thị 3 bảng thống kê Top sách, Lượt mượn theo tháng, Độc giả quá hạn | `GET /api/reports/top-books`, `GET /api/reports/monthly-borrows`, `GET /api/reports/overdue-readers` |
-| 7 | **Tài khoản** | Xem thông tin hồ sơ Thủ thư/Độc giả, đổi mật khẩu, đăng xuất | `GET /api/auth/me`, `PUT /api/auth/password`, `POST /api/auth/logout` |
+| 1 | **Đăng nhập** | Nhập username/password, điền nhanh tài khoản demo, báo lỗi `401/400` rõ ràng | `POST /api/v1/auth/login`, `GET /api/v1/auth/me` |
+| 2 | **Quản lý Sách** | Bảng danh sách, tìm kiếm, lọc thể loại/còn sách, sắp xếp, phân trang, modal thêm/sửa kèm chọn nhiều tác giả, xóa | `GET/POST/PUT/DELETE /api/v1/books`, `GET /api/v1/categories`, `GET /api/v1/authors` |
+| 3 | **Quản lý Thể loại** | Danh sách thể loại kèm số đầu sách, tìm kiếm, phân trang, thêm/sửa/xóa | `GET/POST/PUT/DELETE /api/v1/categories` |
+| 4 | **Mượn / Trả sách** | Danh sách phiếu mượn (lọc trạng thái/tìm kiếm), modal lập phiếu mượn nhiều sách, nút Trả toàn bộ, xóa phiếu | `GET/POST/PUT/DELETE /api/v1/borrows`, `GET /api/v1/readers`, `GET /api/v1/books` |
+| 5 | **Quản lý Độc giả** | Danh sách độc giả + số sách đang giữ, lọc trạng thái thẻ, thêm/sửa/xóa | `GET/POST/PUT/DELETE /api/v1/readers` |
+| 6 | **Báo cáo thống kê** | Bộ lọc khoảng ngày & thể loại, hiển thị 3 bảng thống kê Top sách, Lượt mượn theo tháng, Độc giả quá hạn | `GET /api/v1/reports/top-books`, `GET /api/v1/reports/monthly-borrows`, `GET /api/v1/reports/overdue-readers` |
+| 7 | **Tài khoản** | Xem thông tin hồ sơ Thủ thư/Độc giả, đổi mật khẩu, đăng xuất | `GET /api/v1/auth/me`, `PUT /api/v1/auth/password`, `POST /api/v1/auth/logout` |
 
 ### 8.2. Ảnh chụp màn hình thực tế
 
@@ -661,62 +664,62 @@ Bộ kiểm thử tự động viết bằng `node:test` + `supertest`, gồm **
 
 | Mã TC | Endpoint | Dữ liệu vào / Kịch bản | Kết quả mong đợi | Kết quả thực tế | Đạt |
 | :--- | :--- | :--- | :--- | :--- | :-: |
-| TC01 | `POST /api/auth/login` | `librarian2` / `lib123` | `200`, trả JWT & hồ sơ `librarian` | Đúng kỳ vọng | Đạt |
-| TC02 | `POST /api/auth/login` | `librarian1` / `wrongpassword` | `401`, báo sai mật khẩu | Đúng kỳ vọng | Đạt |
-| TC03 | `POST /api/auth/login` | Thiếu mật khẩu & payload `' OR '1'='1` | `400` / `401` (chặn SQLi) | Đúng kỳ vọng | Đạt |
-| TC04 | `GET /api/auth/me` | Token hợp lệ của `reader1` | `200`, `active_borrows = 2` | Đúng kỳ vọng | Đạt |
-| TC05 | `GET /api/auth/me` | Không gửi header `Authorization` | `401` | Đúng kỳ vọng | Đạt |
-| TC06 | `PUT /api/auth/password` | Đổi mật khẩu `reader2` rồi đổi lại | `200`, đăng nhập được bằng mật khẩu mới | Đúng kỳ vọng | Đạt |
-| TC07 | `PUT /api/auth/password` | Sai mật khẩu cũ / mật khẩu mới `< 6` ký tự | `401` / `400` | Đúng kỳ vọng | Đạt |
-| TC08 | `POST /api/auth/logout` | Token hợp lệ → đăng xuất → gọi `/me` lại | `200`, lần gọi sau `401` | Đúng kỳ vọng | Đạt |
-| TC09 | `POST /api/auth/logout` | Không kèm token | `401` | Đúng kỳ vọng | Đạt |
-| TC10 | `GET /api/categories` | `?q=Tâm&sortBy=name&page=1&limit=5` | `200`, trả dữ liệu + `pagination` | Đúng kỳ vọng | Đạt |
-| TC11 | `GET /api/categories` | `?sortBy=drop_table` | `400`, chặn cột ngoài whitelist | Đúng kỳ vọng | Đạt |
-| TC12 | `GET /api/categories/:id` | `id = 1` | `200`, chi tiết thể loại 1 | Đúng kỳ vọng | Đạt |
-| TC13 | `GET /api/categories/:id` | `id = 99999` và `id = abc` | `404` và `400` | Đúng kỳ vọng | Đạt |
-| TC14 | `POST /api/categories` | Thủ thư tạo "Lịch sử & Địa lý" | `201`, trả bản ghi mới | Đúng kỳ vọng | Đạt |
-| TC15 | `POST /api/categories` | Tạo trùng tên / Độc giả gọi API | `409` / `403` | Đúng kỳ vọng | Đạt |
-| TC16 | `PUT /api/categories/:id` | Thủ thư đổi tên thành "Lịch sử Việt Nam" | `200` | Đúng kỳ vọng | Đạt |
-| TC17 | `PUT /api/categories/:id` | `id = 99999` / `name = ""` | `404` / `400` | Đúng kỳ vọng | Đạt |
-| TC18 | `DELETE /api/categories/:id` | Xóa thể loại chưa có sách | `204` | Đúng kỳ vọng | Đạt |
-| TC19 | `DELETE /api/categories/:id` | Xóa thể loại `id = 1` đang chứa sách | `409` (vi phạm FK) | Đúng kỳ vọng | Đạt |
-| TC20 | `GET /api/books` | `?q=Death&category_id=1&available_only=true` | `200`, khớp lọc & kèm `authors` | Đúng kỳ vọng | Đạt |
-| TC21 | `GET /api/books` | `?publish_year=1500` | `400` | Đúng kỳ vọng | Đạt |
-| TC22 | `GET /api/books/:id` | `id = 1` | `200`, trả 2 tác giả | Đúng kỳ vọng | Đạt |
-| TC23 | `GET /api/books/:id` | `id = 99999` | `404` | Đúng kỳ vọng | Đạt |
-| TC24 | `POST /api/books` | Thủ thư thêm sách mới + `author_ids: [1, 3]` | `201`, liên kết 2 tác giả | Đúng kỳ vọng | Đạt |
-| TC25 | `POST /api/books` | Trùng ISBN / Độc giả gọi API | `409` / `403` | Đúng kỳ vọng | Đạt |
-| TC26 | `PUT /api/books/:id` | Cập nhật tiêu đề, số bản, danh sách tác giả | `200` | Đúng kỳ vọng | Đạt |
-| TC27 | `PUT /api/books/:id` | `available_copies (5) > total_copies (2)` | `400` | Đúng kỳ vọng | Đạt |
-| TC28 | `DELETE /api/books/:id` | Xóa sách mới tạo chưa có phiếu mượn | `204` | Đúng kỳ vọng | Đạt |
-| TC29 | `DELETE /api/books/:id` | Xóa sách `id = 1` đang có lịch sử mượn | `409` | Đúng kỳ vọng | Đạt |
-| TC30 | `GET /api/readers` | Thủ thư lọc `card_status=active`, sort `active_borrows` | `200`, có `active_borrows` | Đúng kỳ vọng | Đạt |
-| TC31 | `GET /api/readers` | Độc giả gọi danh sách độc giả | `403` | Đúng kỳ vọng | Đạt |
-| TC32 | `GET /api/readers/:id` | Thủ thư xem `id=4`; `reader1` xem chính mình (`id=3`) | `200` | Đúng kỳ vọng | Đạt |
-| TC33 | `GET /api/readers/:id` | `reader1` xem `id=4` / Thủ thư xem `id=99999` | `403` / `404` | Đúng kỳ vọng | Đạt |
-| TC34 | `POST /api/readers` | Thủ thư tạo độc giả mới (`users` + `readers`) | `201` | Đúng kỳ vọng | Đạt |
-| TC35 | `POST /api/readers` | Trùng `card_number` / Email sai định dạng | `409` / `400` | Đúng kỳ vọng | Đạt |
-| TC36 | `PUT /api/readers/:id` | Cập nhật `max_borrow_limit = 6` | `200` | Đúng kỳ vọng | Đạt |
-| TC37 | `PUT /api/readers/:id` | `id = 99999` | `404` | Đúng kỳ vọng | Đạt |
-| TC38 | `DELETE /api/readers/:id` | Xóa độc giả mới tạo chưa mượn sách | `204` | Đúng kỳ vọng | Đạt |
-| TC39 | `DELETE /api/readers/:id` | Xóa độc giả `id = 3` đã có phiếu mượn | `409` | Đúng kỳ vọng | Đạt |
-| TC40 | `GET /api/borrows` | Thủ thư xem toàn bộ; `reader1` chỉ thấy phiếu `reader_id=3` | `200` | Đúng kỳ vọng | Đạt |
-| TC41 | `GET /api/borrows` | `?status=invalid_status` | `400` | Đúng kỳ vọng | Đạt |
-| TC42 | `GET /api/borrows/:id` | `reader1` xem phiếu `id = 7` của chính mình | `200`, kèm `items` | Đúng kỳ vọng | Đạt |
-| TC43 | `GET /api/borrows/:id` | `reader1` xem phiếu `id = 5` của người khác / `id = 99999` | `403` / `404` | Đúng kỳ vọng | Đạt |
-| TC44 | `POST /api/borrows` | Lập phiếu mượn sách `[5, 7]` cho độc giả 7 | `201`, tồn kho sách 5 & 7 giảm 1 | Đúng kỳ vọng | Đạt |
-| TC45 | `POST /api/borrows` | Mượn `[10, 15]` (sách 15 hết hàng) | `409`, sách 10 **không** bị trừ kho (Rollback) | Đúng kỳ vọng | Đạt |
-| TC46 | `POST /api/borrows` | Mượn vượt 5 cuốn (Trigger) / Thẻ `suspended` (id 8) | `409` / `409` | Đúng kỳ vọng | Đạt |
-| TC47 | `PUT /api/borrows/:id` | `{ action: "return" }` cho phiếu vừa tạo | `200`, `status = returned`, tồn kho tăng 1 | Đúng kỳ vọng | Đạt |
-| TC48 | `PUT /api/borrows/:id` | Trả lại phiếu đã trả / Body rỗng `{}` | `409` / `400` | Đúng kỳ vọng | Đạt |
-| TC49 | `DELETE /api/borrows/:id` | Xóa phiếu đang mượn sách 12 | `204`, tồn kho sách 12 được hoàn lại | Đúng kỳ vọng | Đạt |
-| TC50 | `DELETE /api/borrows/:id` | `id = 99999` / Độc giả gọi xóa | `404` / `403` | Đúng kỳ vọng | Đạt |
-| TC51 | `GET /api/reports/top-books` | `?category_id=1&limit=5` (Thủ thư) | `200`, sắp xếp giảm dần theo `total_borrowed` | Đúng kỳ vọng | Đạt |
-| TC52 | `GET /api/reports/top-books` | `?from=2026-99-99` / Độc giả truy cập | `400` / `403` | Đúng kỳ vọng | Đạt |
-| TC53 | `GET /api/reports/monthly-borrows` | Thủ thư thống kê theo tháng | `200`, gom nhóm `YYYY-MM` | Đúng kỳ vọng | Đạt |
-| TC54 | `GET /api/reports/monthly-borrows` | `from > to` / Độc giả truy cập | `400` / `403` | Đúng kỳ vọng | Đạt |
-| TC55 | `GET /api/reports/overdue-readers` | `?min_overdue_days=1` (Thủ thư) | `200`, trả danh sách độc giả trễ hạn | Đúng kỳ vọng | Đạt |
-| TC56 | `GET /api/reports/overdue-readers` | `?min_overdue_days=-5` / Độc giả truy cập | `400` / `403` | Đúng kỳ vọng | Đạt |
+| TC01 | `POST /api/v1/auth/login` | `librarian2` / `lib123` | `200`, trả JWT & hồ sơ `librarian` | Đúng kỳ vọng | Đạt |
+| TC02 | `POST /api/v1/auth/login` | `librarian1` / `wrongpassword` | `401`, báo sai mật khẩu | Đúng kỳ vọng | Đạt |
+| TC03 | `POST /api/v1/auth/login` | Thiếu mật khẩu & payload `' OR '1'='1` | `400` / `401` (chặn SQLi) | Đúng kỳ vọng | Đạt |
+| TC04 | `GET /api/v1/auth/me` | Token hợp lệ của `reader1` | `200`, `active_borrows = 2` | Đúng kỳ vọng | Đạt |
+| TC05 | `GET /api/v1/auth/me` | Không gửi header `Authorization` | `401` | Đúng kỳ vọng | Đạt |
+| TC06 | `PUT /api/v1/auth/password` | Đổi mật khẩu `reader2` rồi đổi lại | `200`, đăng nhập được bằng mật khẩu mới | Đúng kỳ vọng | Đạt |
+| TC07 | `PUT /api/v1/auth/password` | Sai mật khẩu cũ / mật khẩu mới `< 6` ký tự | `401` / `400` | Đúng kỳ vọng | Đạt |
+| TC08 | `POST /api/v1/auth/logout` | Token hợp lệ → đăng xuất → gọi `/me` lại | `200`, lần gọi sau `401` | Đúng kỳ vọng | Đạt |
+| TC09 | `POST /api/v1/auth/logout` | Không kèm token | `401` | Đúng kỳ vọng | Đạt |
+| TC10 | `GET /api/v1/categories` | `?q=Tâm&sortBy=name&page=1&limit=5` | `200`, trả dữ liệu + `pagination` | Đúng kỳ vọng | Đạt |
+| TC11 | `GET /api/v1/categories` | `?sortBy=drop_table` | `400`, chặn cột ngoài whitelist | Đúng kỳ vọng | Đạt |
+| TC12 | `GET /api/v1/categories/:id` | `id = 1` | `200`, chi tiết thể loại 1 | Đúng kỳ vọng | Đạt |
+| TC13 | `GET /api/v1/categories/:id` | `id = 99999` và `id = abc` | `404` và `400` | Đúng kỳ vọng | Đạt |
+| TC14 | `POST /api/v1/categories` | Thủ thư tạo "Lịch sử & Địa lý" | `201`, trả bản ghi mới | Đúng kỳ vọng | Đạt |
+| TC15 | `POST /api/v1/categories` | Tạo trùng tên / Độc giả gọi API | `409` / `403` | Đúng kỳ vọng | Đạt |
+| TC16 | `PUT /api/v1/categories/:id` | Thủ thư đổi tên thành "Lịch sử Việt Nam" | `200` | Đúng kỳ vọng | Đạt |
+| TC17 | `PUT /api/v1/categories/:id` | `id = 99999` / `name = ""` | `404` / `400` | Đúng kỳ vọng | Đạt |
+| TC18 | `DELETE /api/v1/categories/:id` | Xóa thể loại chưa có sách | `204` | Đúng kỳ vọng | Đạt |
+| TC19 | `DELETE /api/v1/categories/:id` | Xóa thể loại `id = 1` đang chứa sách | `409` (vi phạm FK) | Đúng kỳ vọng | Đạt |
+| TC20 | `GET /api/v1/books` | `?q=Death&category_id=1&available_only=true` | `200`, khớp lọc & kèm `authors` | Đúng kỳ vọng | Đạt |
+| TC21 | `GET /api/v1/books` | `?publish_year=1500` | `400` | Đúng kỳ vọng | Đạt |
+| TC22 | `GET /api/v1/books/:id` | `id = 1` | `200`, trả 2 tác giả | Đúng kỳ vọng | Đạt |
+| TC23 | `GET /api/v1/books/:id` | `id = 99999` | `404` | Đúng kỳ vọng | Đạt |
+| TC24 | `POST /api/v1/books` | Thủ thư thêm sách mới + `author_ids: [1, 3]` | `201`, liên kết 2 tác giả | Đúng kỳ vọng | Đạt |
+| TC25 | `POST /api/v1/books` | Trùng ISBN / Độc giả gọi API | `409` / `403` | Đúng kỳ vọng | Đạt |
+| TC26 | `PUT /api/v1/books/:id` | Cập nhật tiêu đề, số bản, danh sách tác giả | `200` | Đúng kỳ vọng | Đạt |
+| TC27 | `PUT /api/v1/books/:id` | `available_copies (5) > total_copies (2)` | `400` | Đúng kỳ vọng | Đạt |
+| TC28 | `DELETE /api/v1/books/:id` | Xóa sách mới tạo chưa có phiếu mượn | `204` | Đúng kỳ vọng | Đạt |
+| TC29 | `DELETE /api/v1/books/:id` | Xóa sách `id = 1` đang có lịch sử mượn | `409` | Đúng kỳ vọng | Đạt |
+| TC30 | `GET /api/v1/readers` | Thủ thư lọc `card_status=active`, sort `active_borrows` | `200`, có `active_borrows` | Đúng kỳ vọng | Đạt |
+| TC31 | `GET /api/v1/readers` | Độc giả gọi danh sách độc giả | `403` | Đúng kỳ vọng | Đạt |
+| TC32 | `GET /api/v1/readers/:id` | Thủ thư xem `id=4`; `reader1` xem chính mình (`id=3`) | `200` | Đúng kỳ vọng | Đạt |
+| TC33 | `GET /api/v1/readers/:id` | `reader1` xem `id=4` / Thủ thư xem `id=99999` | `403` / `404` | Đúng kỳ vọng | Đạt |
+| TC34 | `POST /api/v1/readers` | Thủ thư tạo độc giả mới (`users` + `readers`) | `201` | Đúng kỳ vọng | Đạt |
+| TC35 | `POST /api/v1/readers` | Trùng `card_number` / Email sai định dạng | `409` / `400` | Đúng kỳ vọng | Đạt |
+| TC36 | `PUT /api/v1/readers/:id` | Cập nhật `max_borrow_limit = 6` | `200` | Đúng kỳ vọng | Đạt |
+| TC37 | `PUT /api/v1/readers/:id` | `id = 99999` | `404` | Đúng kỳ vọng | Đạt |
+| TC38 | `DELETE /api/v1/readers/:id` | Xóa độc giả mới tạo chưa mượn sách | `204` | Đúng kỳ vọng | Đạt |
+| TC39 | `DELETE /api/v1/readers/:id` | Xóa độc giả `id = 3` đã có phiếu mượn | `409` | Đúng kỳ vọng | Đạt |
+| TC40 | `GET /api/v1/borrows` | Thủ thư xem toàn bộ; `reader1` chỉ thấy phiếu `reader_id=3` | `200` | Đúng kỳ vọng | Đạt |
+| TC41 | `GET /api/v1/borrows` | `?status=invalid_status` | `400` | Đúng kỳ vọng | Đạt |
+| TC42 | `GET /api/v1/borrows/:id` | `reader1` xem phiếu `id = 7` của chính mình | `200`, kèm `items` | Đúng kỳ vọng | Đạt |
+| TC43 | `GET /api/v1/borrows/:id` | `reader1` xem phiếu `id = 5` của người khác / `id = 99999` | `403` / `404` | Đúng kỳ vọng | Đạt |
+| TC44 | `POST /api/v1/borrows` | Lập phiếu mượn sách `[5, 7]` cho độc giả 7 | `201`, tồn kho sách 5 & 7 giảm 1 | Đúng kỳ vọng | Đạt |
+| TC45 | `POST /api/v1/borrows` | Mượn `[10, 15]` (sách 15 hết hàng) | `422` (`BUSINESS_RULE`), sách 10 **không** bị trừ kho (Rollback) | Đúng kỳ vọng | Đạt |
+| TC46 | `POST /api/v1/borrows` | Mượn vượt 5 cuốn (Trigger) / Thẻ `suspended` (id 8) | `422` / `422` (`BUSINESS_RULE`) | Đúng kỳ vọng | Đạt |
+| TC47 | `PUT /api/v1/borrows/:id` | `{ action: "return" }` cho phiếu vừa tạo | `200`, `status = returned`, tồn kho tăng 1 | Đúng kỳ vọng | Đạt |
+| TC48 | `PUT /api/v1/borrows/:id` | Trả lại phiếu đã trả / Body rỗng `{}` | `422` / `400` | Đúng kỳ vọng | Đạt |
+| TC49 | `DELETE /api/v1/borrows/:id` | Xóa phiếu đang mượn sách 12 | `204`, tồn kho sách 12 được hoàn lại | Đúng kỳ vọng | Đạt |
+| TC50 | `DELETE /api/v1/borrows/:id` | `id = 99999` / Độc giả gọi xóa | `404` / `403` | Đúng kỳ vọng | Đạt |
+| TC51 | `GET /api/v1/reports/top-books` | `?category_id=1&limit=5` (Thủ thư) | `200`, sắp xếp giảm dần theo `total_borrowed` | Đúng kỳ vọng | Đạt |
+| TC52 | `GET /api/v1/reports/top-books` | `?from=2026-99-99` / Độc giả truy cập | `400` / `403` | Đúng kỳ vọng | Đạt |
+| TC53 | `GET /api/v1/reports/monthly-borrows` | Thủ thư thống kê theo tháng | `200`, gom nhóm `YYYY-MM` | Đúng kỳ vọng | Đạt |
+| TC54 | `GET /api/v1/reports/monthly-borrows` | `from > to` / Độc giả truy cập | `400` / `403` | Đúng kỳ vọng | Đạt |
+| TC55 | `GET /api/v1/reports/overdue-readers` | `?min_overdue_days=1` (Thủ thư) | `200`, trả danh sách độc giả trễ hạn | Đúng kỳ vọng | Đạt |
+| TC56 | `GET /api/v1/reports/overdue-readers` | `?min_overdue_days=-5` / Độc giả truy cập | `400` / `403` | Đúng kỳ vọng | Đạt |
 
 ---
 

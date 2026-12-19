@@ -3,7 +3,7 @@
  * Giao tiếp 100% qua REST API bằng fetch()
  * ============================================================================ */
 
-const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:3000/api' : '/api';
+const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:3000/api/v1' : '/api/v1';
 
 const state = {
   token: localStorage.getItem('lib_token') || '',
@@ -76,8 +76,11 @@ async function apiFetch(path, options = {}) {
     if (res.status === 401 && path !== '/auth/login' && path !== '/auth/password') {
       handleForceLogout();
     }
-    const detail = data.details ? ` (${data.details})` : '';
-    throw new Error(`${data.error || `Lỗi API (${res.status})`}${detail}`);
+    const errObj = data && typeof data.error === 'object' ? data.error : null;
+    const errMsg = errObj ? errObj.message : (data.error || `Lỗi API (${res.status})`);
+    const rawDetail = errObj ? errObj.details : data.details;
+    const detail = rawDetail ? ` (${rawDetail})` : '';
+    throw new Error(`${errMsg}${detail}`);
   }
   return data;
 }
