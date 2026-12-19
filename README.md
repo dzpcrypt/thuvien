@@ -1,20 +1,21 @@
 # Hệ thống Quản lý Thư viện (`thuvien`)
 
-Đồ án môn **Lập trình Cơ sở dữ liệu** — xây dựng hệ thống quản lý thư viện hoàn chỉnh sử dụng **PostgreSQL**, **Node.js (Express + `pg`)** và giao diện web **HTML/CSS/JavaScript thuần**.
+Đồ án môn **BIT117E1C01 – Lập trình Cơ sở dữ liệu** (GVHD: **TS. Vũ Thị Mỹ Hằng**) — xây dựng hệ thống quản lý thư viện hoàn chỉnh sử dụng **PostgreSQL**, **Node.js (Express + `pg`)** và giao diện web **HTML/CSS/JavaScript thuần**.
 
 ## Tính năng chính
 
 - **Thiết kế CSDL PostgreSQL chuẩn 3NF (9 bảng):**
-  - Quan hệ tổng quát/chuyên biệt (**IS-A**): `users` → `librarians` & `readers`.
+  - Quan hệ tổng quát/chuyên biệt (**IS-A — Quy tắc R9 Option A**): `users` → `librarians` & `readers`.
   - Hai quan hệ nhiều–nhiều (**N–N**): `books ↔ authors` (`book_authors`) và `borrow_slips ↔ books` (`borrow_details`).
   - **6 chỉ mục** tối ưu tìm kiếm, lọc và báo cáo (gồm Expression Index và Partial Index).
 - **Lập trình phía CSDL & Giao dịch (Transaction):**
   - `sp_create_borrow_slip`: lập phiếu mượn nguyên tử, khóa dòng `FOR UPDATE`, kiểm tra và trừ tồn kho, tự động `ROLLBACK` khi hết sách hoặc vượt hạn mức.
   - `sp_return_borrow_slip`: xử lý trả toàn bộ hoặc trả lẻ từng cuốn và hoàn kho tự động.
-  - `fn_count_active_borrows` & Trigger `trg_check_borrow_limit`: kiểm soát trạng thái thẻ và giới hạn số sách đang giữ ở tầng CSDL.
-- **Backend REST API (27 endpoint chính):**
+  - `fn_count_active_borrows` (`STABLE`) & Trigger `trg_check_borrow_limit`: kiểm soát trạng thái thẻ và giới hạn số sách đang giữ ở tầng CSDL.
+- **Backend REST API v1 (`/api/v1/...`, 27 endpoint chính — áp dụng 12 nguyên tắc RESTful API):**
   - Xác thực JWT, thu hồi token khi đăng xuất, phân quyền 2 vai trò (`librarian`, `reader`).
-  - CRUD đầy đủ cho Thể loại, Sách, Độc giả và Phiếu mượn/trả (hỗ trợ tìm kiếm, lọc, sắp xếp, phân trang).
+  - CRUD đầy đủ cho Thể loại, Sách, Độc giả và Phiếu mượn/trả (hỗ trợ tìm kiếm, lọc, sắp xếp, phân trang, header `Location` cho `201 Created`).
+  - Chuẩn hóa 1 định dạng lỗi `{"error": {"code", "message"}}`, ánh xạ mã lỗi nghiệp vụ `P0001 → 422 Unprocessable Entity`, xung đột dữ liệu `→ 409 Conflict`.
   - 3 API báo cáo thống kê sử dụng `JOIN` + `GROUP BY` có tham số lọc theo thời gian và thể loại.
   - Chống SQL Injection bằng câu truy vấn tham số hóa (`$1, $2`) và danh sách trắng cột sắp xếp.
   - Tích hợp tài liệu **Swagger UI** (`/api-docs`) và bộ **56 ca kiểm thử tự động**.
@@ -108,7 +109,7 @@ npm start
 
 - **Ứng dụng Web:** http://localhost:3000
 - **Tài liệu API (Swagger UI):** http://localhost:3000/api-docs
-- **Health Check:** http://localhost:3000/api/health
+- **Health Check:** http://localhost:3000/api/v1/health
 
 ### 5. Chạy kiểm thử tự động
 
